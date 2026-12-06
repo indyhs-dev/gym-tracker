@@ -1,6 +1,6 @@
 # Gym Log
 
-A personal workout tracker that installs on your iPhone home screen and works offline. Everything is stored on the phone: there are no accounts, no servers, and nothing to pay for.
+A personal workout tracker that installs on your iPhone home screen and works offline. Everything is stored on the phone: there are no accounts and nothing to pay for. The one optional extra is a tiny free push server (on Cloudflare) that sends the "Rest's up" notification; it never sees your workouts. See [Rest alerts](#rest-alerts-optional-push-server).
 
 - [SPEC.md](SPEC.md): the original brief
 - [PLAN.md](PLAN.md): how it's built, plus the decisions made along the way
@@ -87,6 +87,36 @@ This is your safety net if the phone is lost or replaced. The app reminds you if
 **Restoring on a new phone:** install the app as above, then go to **Settings → Backup & export → Restore from backup…** and pick the backup file from Files.
 
 You need iOS 16.4 or later.
+
+---
+
+## Rest alerts (optional push server)
+
+A home-screen app can't schedule a notification by itself, so a small server in `push-server/` sends "Rest's up" when a rest ends. That way it arrives with the phone locked or Spotify in front. It runs on Cloudflare's free plan (a Worker plus a Durable Object). The phone sends it only "ping me in N seconds" and the address to ping, never workout data.
+
+**One-time setup** (from the Mac):
+
+1. Make a free Cloudflare account at <https://dash.cloudflare.com/sign-up>.
+2. Log in from Terminal (it opens your browser):
+   ```bash
+   cd ~/Developer/gym-tracker/push-server && npm install && npx wrangler login
+   ```
+3. Deploy. The first time, it may ask you to pick a `workers.dev` subdomain:
+   ```bash
+   cd ~/Developer/gym-tracker/push-server && npx wrangler deploy
+   ```
+4. Give it the private key. It's in `push-server/.dev.vars`, which never goes into git:
+   ```bash
+   cd ~/Developer/gym-tracker/push-server && grep VAPID_PRIVATE_KEY .dev.vars | cut -d= -f2 | npx wrangler secret put VAPID_PRIVATE_KEY
+   ```
+5. Put the address `wrangler deploy` printed (like `https://gym-log-push.<you>.workers.dev`) in `DEPLOYED_URL` in `src/lib/push.ts`, then commit and push.
+6. On the iPhone, open Gym Log from the home-screen icon, go to **Settings → Rest alerts**, turn it on and allow notifications. Then use **Send test alert** and lock the phone.
+
+**Keys:** `npm run keys` (in `push-server/`) made the key pair. The public half is in `wrangler.toml`. Making new keys means turning rest alerts off and on again on the phone. If `.dev.vars` is lost after deploying, nothing breaks: the key is already in Cloudflare.
+
+**If the test alert never arrives:** run `npx wrangler tail` in `push-server/`, then send another test alert. A rejected push shows up there with the push service's reason.
+
+**Testing locally:** `npm run dev` in `push-server/` runs it at http://127.0.0.1:8787. Build the app with `VITE_PUSH_URL=http://127.0.0.1:8787 npm run build` to point the app at it.
 
 ---
 

@@ -1,0 +1,19 @@
+# Gym Log push server. Setup and deploy steps are in ../README.md.
+name = "gym-log-push"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "REST_ALARM"
+class_name = "RestAlarm"
+
+# SQLite-backed Durable Objects are on Cloudflare's free plan.
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RestAlarm"]
+
+[vars]
+VAPID_PUBLIC_KEY = "BA6EOEpjViOH1b-wel_CCyryQHa1lb-XG7cvwFmxK7YpHM3AUzcsmzxENXD9vhq-6YMMfXLza8jt1G2OAp4LOZE"
+VAPID_SUBJECT = "https://indyhs-dev.github.io/gym-tracker/"
+ALLOWED_ORIGINS = "https://indyhs-dev.github.io,http://localhost:4173,http://localhost:5173"
+# VAPID_PRIVATE_KEY is a secret: `npx wrangler secret put VAPID_PRIVATE_KEY` (see README).

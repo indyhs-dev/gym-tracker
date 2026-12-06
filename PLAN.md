@@ -329,3 +329,14 @@ Knee Raise is that slot's default; L-sit and Pike are its alternatives.
 - Exercises with no sets are removed when you finish, so skipped slots don't clutter History.
 - In the CSV, the "session" column is the template name (or "Blank"). Set number counts every set in that exercise, warm-ups included.
 - In Phase 1 the Progress tab is a placeholder.
+
+## 9. Rest alerts: a push server (decided 3 Dec 2026)
+
+The user never hears the rest beep with music playing, and it can't play at all once the app is in the background. A home-screen app on iOS can't schedule a local notification, so a lock-screen alert needs Web Push sent by a server at the right moment. The user agreed to add one.
+
+- **Server:** a Cloudflare Worker on the free plan (`push-server/`), with one SQLite-backed Durable Object per phone whose alarm sends the push. This is the app's only server. It stores only the phone's push address until the alert has gone, never workout data.
+- **Protocol:** standard Web Push: aes128gcm payload encryption (RFC 8291) and VAPID (RFC 8292), written with plain WebCrypto in `push-server/src/webpush.ts`, with no libraries. `tests/webpush.test.ts` checks it against the reference decrypter (`http_ece`).
+- **Timing:** the phone sends a relative delay (so its clock doesn't matter) and a sequence number (so requests arriving out of order can't revive a skipped rest). The server drops an alarm that's over a minute late, and never retries a failed send, so you never get a late duplicate.
+- **Safety:** CORS is limited to the app's origins. Push addresses must be on Apple's, Google's, Mozilla's or Microsoft's push services. Bodies are capped at 4 KB.
+- **The app:** rest alerts are off until turned on in Settings (they need permission, asked from a tap). The rest timer asks for an alert on ✓ and +30 s, and cancels it on Skip, Dismiss and Finish. If `DEPLOYED_URL` is empty, the feature is hidden.
+

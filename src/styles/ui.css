@@ -265,6 +265,14 @@
   text-align: left;
 }
 
+.settings-group {
+  margin-top: 24px;
+}
+
+.list .toggle-row {
+  border-radius: 0;
+}
+
 .toggle-row + .toggle-row {
   margin-top: 8px;
 }

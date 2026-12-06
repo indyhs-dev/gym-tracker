@@ -36,6 +36,7 @@ SPEC.md = the original brief; PLAN.md = how it's being built + decisions.
 - [x] 24. Settings as a corner button, no bottom bar (requested 26 Oct 2026)
 - [x] 25. Swipe to delete sets, templates reordered (Legs, Chest & Back, Shoulders & Arms), warm-up rest timer replaced by a warm-up count (requested 2 Nov 2026)
 - [x] 26. Warm amber palette and tick-up app icon (requested 13 Nov 2026; palette options in `docs/redesign/blue-jade/`)
+- [x] 28. Louder rest sound and rest alerts (push notifications) (requested 3 Dec 2026). Built and tested on the Mac, not committed. The push server is deployed (7 Dec 2026) at https://gym-log-push.indianahaydensmith.workers.dev (Cloudflare account logged in with `wrangler login`; private key set as a secret). Not yet tried on the iPhone. See PLAN.md §9.
 - [x] 27. Evolt body scans (requested 14 Nov 2026), pushed to `main` 14 Nov 2026:
   - [x] 27a. Storage, paste reader and backup
   - [x] 27b. Today banner and Add scan sheet
@@ -115,7 +116,7 @@ npm run icons            # regenerate icons from public/icon.svg
   - At zero it turns green: "✓ Ready", the label becomes "Rested 3:12 · go when ready" counting up, and the buttons become **Dismiss**. Only one clock is ever shown. The maths is `restClock` in `restTimer.ts` (tested).
   - `--rest` red is no longer used by the timer; it only marks delete actions.
   - **Wake lock** (`src/lib/wakeLock.ts`): a live workout keeps the screen on with the Screen Wake Lock API, asking again whenever the app comes back to the front (iOS drops it when hidden). Feature-detected, fails silently.
-  - **Sound** (`src/lib/sound.ts`): two short soft beeps (Web Audio) when the countdown reaches zero while the app is open. iOS needs a tap first, so ✓, Warm-up and +30 s unlock audio. It never plays when reopening the app after the rest has already run out, plays once per rest, follows the silent switch, and never crashes. No vibration (iOS doesn't support it).
+  - **Sound** (`src/lib/sound.ts`): three loud high beeps, twice (square waves at about 2–2.6 kHz through a compressor; changed 3 Dec 2026 because the old soft 880 Hz beeps got lost under music), when the countdown reaches zero while the app is open. iOS needs a tap first, so any tap during a live workout unlocks audio, and the beep tries to resume audio that iOS suspended after switching apps. **Settings → Test rest sound** plays it. It never plays when reopening the app after the rest has already run out, plays once per rest, follows the silent switch, and never crashes. No vibration (iOS doesn't support it).
 - **Redesign step 1 (26 Oct 2026): the workout screen.** Built from `docs/redesign/BRIEF.md` and `html/01-workout-screen.html`.
   - **Header:** "‹ Today" in muted text, the gym timer centred, and a neutral **Finish** (`btn-secondary`: card background, hairline border). Then the template name, "X of Y sets" and a thin accent progress bar. Only working sets count: Y is each exercise's target (or more if more were logged or added), X is the ones ticked.
   - **One open card at a time.** Done exercises collapse to a row (green tick, muted name, top set like "32.5 × 12" or "BW+2.5 × 9"). The open card is the first exercise with sets left, with an accent border. The rest are rows (name, "2 × 5–12", chevron) under **Up next**. Tapping any row opens it. Ticking off an exercise you tapped open moves on to the next unfinished one *after* it, so skipping a set doesn't bounce you back. Reopening a done exercise keeps it open, without the accent border. An exercise left part-way shows "1 of 2 sets".
@@ -189,7 +190,7 @@ npm run icons            # regenerate icons from public/icon.svg
   - The timer is a bar pinned to the bottom of the workout screen. It counts up like a stopwatch. It's **red** ("Rest · Ready in 2:14") until the lower number of the rest guidance has passed, then **green** ("Go · Ready · guide 3–5 min"). ✕ hides it. Tapping ✓ on another set restarts it.
   - The length comes from the existing rest guidance texts (`parseRest` in `src/lib/rest.ts`): warm-up sets use the warm-up text, other sets use their exercise type's text. So editing Settings → Rest guidance also changes the timer. Text with no number falls back to the default for that type.
   - **No data model change.** The timer and the ticks live in localStorage (`gym-log.rest-timer`, `src/lib/restTimer.ts`), not in the database. Time is worked out from a start timestamp, so it stays right when the app is in the background, the phone is locked, or the app is closed and reopened. Finishing or discarding the workout clears it. Ticks are only on this phone and aren't part of backups or exports.
-  - No sound or alert when it turns green. iOS doesn't allow vibration, and a home-screen app can't play a sound while it's in the background.
+  - No sound or alert when it turns green. iOS doesn't allow vibration, and a home-screen app can't play a sound while it's in the background. (Superseded: the redesign added a beep, and chunk 28 added rest alerts through a push server.)
 - **Phase 2 answers (12 Oct 2026):**
   - Weekly volume is working sets per week.
   - No bodyweight log.

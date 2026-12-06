@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { cancelRestAlert, scheduleRestAlert } from './push';
 import type { RestRange } from './rest';
 
 /**
@@ -38,13 +39,33 @@ function load(): State {
 }
 
 function save(next: State) {
+  const prev = state;
   state = next;
+  syncAlert(prev.timer, next.timer);
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
     // Private mode or storage full: the timer still works until the app closes.
   }
   listeners.forEach((l) => l());
+}
+
+/** When the rest is up: the countdown reaching zero. */
+function readyAt(timer: RestTimer | null): number | null {
+  return timer ? timer.startedAt + timer.range.min * 1000 : null;
+}
+
+/**
+ * Keeps the "Rest's up" push alert in step with the timer: a new rest or
+ * +30 s asks for it (replacing the old one), Skip and finishing cancel it.
+ */
+function syncAlert(prev: RestTimer | null, next: RestTimer | null) {
+  const before = readyAt(prev);
+  const after = readyAt(next);
+  if (before === after) return;
+  const delay = after === null ? 0 : after - Date.now();
+  if (delay > 0) scheduleRestAlert(delay);
+  else if (before !== null) cancelRestAlert();
 }
 
 function subscribe(listener: () => void) {

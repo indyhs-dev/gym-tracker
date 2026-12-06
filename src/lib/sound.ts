@@ -1,9 +1,12 @@
+import { useEffect } from 'react';
+
 /**
  * The "rest's up" sound. iOS only lets a page play audio after the user has
- * tapped something, so `unlockSound` runs inside a tap (✓, +30 s)
- * and the sound can play later. Everything is feature-detected and fails
- * silently; Web Audio follows the silent switch, and there's no vibration
- * (iOS doesn't support it).
+ * tapped something, so `unlockSound` runs inside a tap (any tap during a live
+ * workout, see `useSoundUnlock`) and the sound can play later. Everything is
+ * feature-detected and fails silently. Web Audio follows the silent switch,
+ * can't be louder than the media volume, and only plays while the app is on
+ * screen. There's no vibration (iOS doesn't support it).
  */
 let ctx: AudioContext | null = null;
 
@@ -12,7 +15,7 @@ export function unlockSound() {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
     ctx ??= new AC();
-    if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
+    if (ctx.state !== 'running') void ctx.resume().catch(() => {});
     // A silent sample played inside the tap is what unlocks audio on iOS.
     const source = ctx.createBufferSource();
     source.buffer = ctx.createBuffer(1, 1, 22050);
@@ -23,23 +26,80 @@ export function unlockSound() {
   }
 }
 
-/** Two short soft beeps. Does nothing if audio was never unlocked. */
+/**
+ * Unlocks audio on every tap while `enabled` (a live workout). iOS suspends
+ * the audio when you switch to another app or lock the phone, so the next tap
+ * after coming back gets it going again, not just ✓ and +30 s.
+ */
+export function useSoundUnlock(enabled: boolean) {
+  useEffect(() => {
+    if (!enabled) return;
+    // A finger tap only counts as a gesture on touchend/pointerup (pointerdown only for a mouse).
+    const events = ['touchend', 'pointerup', 'pointerdown'] as const;
+    events.forEach((e) => document.addEventListener(e, unlockSound, { capture: true, passive: true }));
+    return () => events.forEach((e) => document.removeEventListener(e, unlockSound, { capture: true }));
+  }, [enabled]);
+}
+
+/**
+ * Three bright beeps, twice: loud and high-pitched so it cuts through music on
+ * a phone speaker. If iOS suspended the audio, it tries to resume first. Does
+ * nothing if audio was never unlocked.
+ */
 export function playReadySound() {
   try {
-    if (!ctx || ctx.state !== 'running') return;
-    const start = ctx.currentTime + 0.02;
-    [0, 0.18].forEach((offset) => {
-      const osc = ctx!.createOscillator();
-      const gain = ctx!.createGain();
-      osc.frequency.value = 880;
-      gain.gain.setValueAtTime(0.0001, start + offset);
-      gain.gain.exponentialRampToValueAtTime(0.25, start + offset + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + offset + 0.14);
-      osc.connect(gain).connect(ctx!.destination);
-      osc.start(start + offset);
-      osc.stop(start + offset + 0.15);
-    });
+    if (!ctx) return;
+    if (ctx.state === 'running') {
+      beep(ctx);
+      return;
+    }
+    const c = ctx;
+    void c
+      .resume()
+      .then(() => {
+        if (c.state === 'running') beep(c);
+      })
+      .catch(() => {});
   } catch {
     // No sound, then.
+  }
+}
+
+const NOTES = [2093, 2637, 2093]; // C7 E7 C7: phone speakers are loudest up here.
+const BEEP = 0.13;
+const GAP = 0.06;
+const PAUSE = 0.35;
+
+function beep(c: AudioContext) {
+  // Square waves have lots of harmonics, so they sound louder than a pure tone
+  // at the same level; the low-pass takes off the harshest edge. The
+  // compressor keeps the peaks from clipping.
+  const filter = c.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = 7000;
+  const compressor = c.createDynamicsCompressor();
+  compressor.threshold.value = -6;
+  compressor.ratio.value = 12;
+  const master = c.createGain();
+  master.gain.value = 0.9;
+  filter.connect(compressor).connect(master).connect(c.destination);
+
+  let t = c.currentTime + 0.02;
+  for (let round = 0; round < 2; round++) {
+    for (const freq of NOTES) {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'square';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.6, t + 0.008);
+      gain.gain.setValueAtTime(0.6, t + BEEP - 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + BEEP);
+      osc.connect(gain).connect(filter);
+      osc.start(t);
+      osc.stop(t + BEEP + 0.01);
+      t += BEEP + GAP;
+    }
+    t += PAUSE;
   }
 }

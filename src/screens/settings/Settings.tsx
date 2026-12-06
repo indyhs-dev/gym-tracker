@@ -1,11 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import ScreenHeader from '../../components/ScreenHeader';
+import Toggle from '../../components/Toggle';
 import { db } from '../../db/db';
 import { useSettings } from '../../db/settings';
 import { plural } from '../../lib/format';
 import { blockStatus } from '../../lib/block';
 import { formatDate } from '../../lib/time';
+import { useRestAlerts, type AlertsState } from '../../lib/push';
+import { playReadySound, unlockSound } from '../../lib/sound';
 
 export default function Settings() {
   const exerciseCount = useLiveQuery(() => db.exercises.count(), []);
@@ -74,7 +78,90 @@ export default function Settings() {
           </Link>
         </li>
       </ul>
+      <RestTimerSettings />
     </>
+  );
+}
+
+const ALERT_HINTS: Record<AlertsState, string> = {
+  unconfigured: '',
+  unsupported: 'This browser can’t show notifications',
+  install: 'Open Gym Log from its Home Screen icon to turn these on',
+  blocked: 'Notifications are off for Gym Log. Turn them on in iPhone Settings → Notifications → Gym Log',
+  off: 'A notification when your rest is up, even with the phone locked or music playing',
+  on: 'A notification when your rest is up, even with the phone locked or music playing',
+};
+
+/** The rest sound, and rest alerts (push notifications). */
+function RestTimerSettings() {
+  const alerts = useRestAlerts();
+  const [testSent, setTestSent] = useState(false);
+  const canToggle = alerts.state === 'on' || alerts.state === 'off';
+
+  return (
+    <section className="field settings-group">
+      <span className="field-label">Rest timer</span>
+      <ul className="list">
+        <li>
+          <button
+            type="button"
+            className="list-row"
+            onClick={() => {
+              unlockSound();
+              playReadySound();
+            }}
+          >
+            <span className="row-text">
+              <span className="row-title">Test rest sound</span>
+              <span className="row-meta">Plays the beep for when your rest is up</span>
+            </span>
+          </button>
+        </li>
+        {alerts.state !== 'unconfigured' && (
+          <li>
+            {canToggle ? (
+              <Toggle
+                label="Rest alerts"
+                hint={ALERT_HINTS[alerts.state]}
+                checked={alerts.state === 'on'}
+                onChange={(on) => {
+                  if (alerts.busy) return;
+                  setTestSent(false);
+                  void (on ? alerts.turnOn() : alerts.turnOff());
+                }}
+              />
+            ) : (
+              <div className="list-row">
+                <span className="row-text">
+                  <span className="row-title">Rest alerts</span>
+                  <span className="row-meta">{ALERT_HINTS[alerts.state]}</span>
+                </span>
+              </div>
+            )}
+          </li>
+        )}
+        {alerts.state === 'on' && (
+          <li>
+            <button
+              type="button"
+              className="list-row"
+              onClick={() => {
+                alerts.test();
+                setTestSent(true);
+              }}
+            >
+              <span className="row-text">
+                <span className="row-title">Send test alert</span>
+                <span className="row-meta">
+                  {testSent ? 'Coming in 10 seconds: lock your phone now' : 'Arrives in 10 seconds, so you can lock the phone and check'}
+                </span>
+              </span>
+            </button>
+          </li>
+        )}
+      </ul>
+      {alerts.error && <p className="form-error">{alerts.error}</p>}
+    </section>
   );
 }
 
