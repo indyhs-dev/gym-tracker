@@ -1,15 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { CheckIcon, ChevronIcon } from '../../components/Icons';
+import { ChevronIcon } from '../../components/Icons';
 import SectionHeader from '../../components/SectionHeader';
 import { useScans } from '../../db/bodyScans';
 import { db } from '../../db/db';
 import { finishedSessions, getActiveSession, loadWeekStats, previousBestsFor, startSession } from '../../db/sessions';
 import { useSettings } from '../../db/settings';
-import type { Session } from '../../db/types';
-import { blockStatus } from '../../lib/block';
+import type { PlannedBreak, Session } from '../../db/types';
+import { addDaysYmd, blockStatus, breakOn, type BlockStatus, upcomingBreak } from '../../lib/block';
 import { dateMs, scanBannerDue, scanDueDate } from '../../lib/bodyScan';
+import { inDays, sessionsByDate, splitLetter } from '../../lib/calendar';
 import { needsBackupReminder } from '../../lib/export';
 import { plural } from '../../lib/format';
 import { isWorkingSet } from '../../lib/progress';
@@ -62,6 +63,10 @@ export default function Today() {
   }
 
   const block = settings ? blockStatus(settings.block, Date.now()) : null;
+  const breaks = settings?.block.breaks ?? [];
+  const weekOffAfter = settings?.block.weekOffAfter ?? 0;
+  const byDate = finished ? sessionsByDate(finished) : new Map<string, Session[]>();
+  const footer = weekFooter(block, breaks, weekOffAfter, Date.now());
   const remind =
     settings !== undefined &&
     firstSessionAt !== undefined &&
@@ -138,54 +143,48 @@ export default function Today() {
         </Link>
       )}
 
-      {block && (
-        <Link className={block.weekOffDue ? 'card card-link block-card is-due' : 'card card-link block-card'} to="/settings/block">
-          {block.week === 0 ? (
-            <span className="row-meta">
-              Training block starts in {block.startsIn} {block.startsIn === 1 ? 'day' : 'days'}
-            </span>
-          ) : (
-            <>
-              <span className="block-week">Week {block.week}</span>
-              <span className="row-meta">
-                {block.weekOffDue
-                  ? `Past week ${settings!.block.weekOffAfter}: time to take a week off`
-                  : block.breakIn
-                    ? 'Break-in week'
-                    : 'Training block'}
-              </span>
-            </>
-          )}
-          <ChevronIcon />
-        </Link>
-      )}
-
-      <section className="card week-card" aria-label="This week">
+      <Link className={block?.weekOffDue ? 'card card-link week-card is-due' : 'card card-link week-card'} to="/calendar">
         <div className="week-head">
-          <h2 className="card-title">This week</h2>
-          {week && (
-            <span className="row-meta">
-              {plural(week.sessions, 'session')} · {formatDuration(week.totalMs)}
-            </span>
-          )}
+          <span className="row-text week-text">
+            <span className="week-title">{blockTitle(block, weekOffAfter)}</span>
+            {week && (
+              <span className="row-meta">
+                {block ? 'This week: ' : ''}
+                {plural(week.sessions, 'session')} · {formatDuration(week.totalMs)}
+              </span>
+            )}
+          </span>
+          <ChevronIcon />
         </div>
         <ol className="week-days">
           {finished &&
-            weekDays(finished, Date.now()).map((d, i) => (
-              <li key={d.day} className={['week-day', d.trained && 'is-trained', d.today && 'is-today'].filter(Boolean).join(' ')}>
-                <span className="week-day-letter" aria-hidden="true">
-                  {DAY_LETTERS[i]}
-                </span>
-                <span className="week-day-dot">{d.trained && <CheckIcon />}</span>
-                <span className="visually-hidden">
-                  {DAY_NAMES[i]}
-                  {d.today ? ', today' : ''}
-                  {d.trained ? ', trained' : ''}
-                </span>
-              </li>
-            ))}
+            weekDays(finished, Date.now()).map((d, i) => {
+              const ymd = toDateInput(d.day);
+              const split = (byDate.get(ymd) ?? []).map((s) => splitLetter(s.templateName)).join('');
+              const off = breakOn(breaks, ymd);
+              return (
+                <li
+                  key={d.day}
+                  className={['week-day', d.trained && 'is-trained', d.today && 'is-today', off && 'is-break'].filter(Boolean).join(' ')}
+                >
+                  <span className="week-day-letter" aria-hidden="true">
+                    {DAY_LETTERS[i]}
+                  </span>
+                  <span className="week-day-dot" aria-hidden="true">
+                    {split}
+                  </span>
+                  <span className="visually-hidden">
+                    {DAY_NAMES[i]}
+                    {d.today ? ', today' : ''}
+                    {d.trained ? `, ${(byDate.get(ymd) ?? []).map((s) => s.templateName ?? 'Blank workout').join(', ')}` : ''}
+                    {off ? `, ${off.name}` : ''}
+                  </span>
+                </li>
+              );
+            })}
         </ol>
-      </section>
+        {footer && <p className={block?.weekOffDue ? 'week-foot is-due' : 'week-foot'}>{footer}</p>}
+      </Link>
 
       {last ? (
         <Link className="card card-link last-session-card" to={`/history/${last.id}`}>
@@ -236,4 +235,35 @@ function lastSessionMeta(s: Session): string {
 
 function countNewBests(s: Session, bests: Map<string, TopSet> | null): number {
   return bests ? s.exercises.filter((e) => isNewBest(e.sets, bests.get(e.exerciseId))).length : 0;
+}
+
+/** "Week 6 · Training block", "On break · Cruise", or "This week" when the block isn't tracked. */
+function blockTitle(block: BlockStatus | null, weekOffAfter: number) {
+  if (block?.onBreak) {
+    return (
+      <>
+        <span className="block-week">On break</span> · {block.onBreak.name}
+      </>
+    );
+  }
+  if (!block) return 'This week';
+  if (block.week === 0) return `Block starts in ${plural(block.startsIn, 'day')}`;
+  const label = block.weekOffDue ? `Past week ${weekOffAfter}` : block.breakIn ? 'Break-in week' : 'Training block';
+  return (
+    <>
+      <span className="block-week">Week {block.week}</span> · {label}
+    </>
+  );
+}
+
+/** One line under the week: back from a break, time for a week off, or the next break. */
+function weekFooter(block: BlockStatus | null, breaks: PlannedBreak[], weekOffAfter: number, now: number): string | null {
+  const today = toDateInput(now);
+  const on = breakOn(breaks, today);
+  if (on) return `Back to training ${formatDate(dateMs(addDaysYmd(on.end, 1)))}`;
+  if (block?.weekOffDue) return `Past week ${weekOffAfter}: time to take a week off. Tap to plan it.`;
+  const next = upcomingBreak(breaks, today);
+  if (!next) return null;
+  const when = next.inDays <= 1 ? `starts ${inDays(next.inDays)}` : inDays(next.inDays);
+  return `${next.brk.name} ${when} · ${formatDate(dateMs(next.brk.start))}`;
 }

@@ -37,6 +37,7 @@ SPEC.md = the original brief; PLAN.md = how it's being built + decisions.
 - [x] 25. Swipe to delete sets, templates reordered (Legs, Chest & Back, Shoulders & Arms), warm-up rest timer replaced by a warm-up count (requested 2 Nov 2026)
 - [x] 26. Warm amber palette and tick-up app icon (requested 13 Nov 2026; palette options in `docs/redesign/blue-jade/`)
 - [x] 28. Louder rest sound and rest alerts (push notifications) (requested 3 Dec 2026). Built and tested on the Mac, not committed. The push server is deployed (7 Dec 2026) at https://gym-log-push.indianahaydensmith.workers.dev (Cloudflare account logged in with `wrangler login`; private key set as a secret). Not yet tried on the iPhone. See PLAN.md §9.
+- [x] 29. Calendar and planned breaks (requested 7 Dec 2026). Built and checked on the Mac, committed, not pushed. Today's Week card and This week card are now one card (days show L / C / S for the split) that opens a Calendar screen (`/calendar`): each day's split, planned breaks (hatched), a suggested break week (dashed) when none is planned, and the next body scan (flagged if it lands in a break). Breaks are `settings.block.breaks` (name, first and last day off); any break, holiday or break week, starts a new block (Week 1) the day after it ends. The "time for a week off" nag only shows when no break is planned.
 - [x] 27. Evolt body scans (requested 14 Nov 2026), pushed to `main` 14 Nov 2026:
   - [x] 27a. Storage, paste reader and backup
   - [x] 27b. Today banner and Add scan sheet

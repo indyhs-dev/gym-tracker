@@ -15,7 +15,11 @@ export function withDefaults(stored: Partial<Settings> | undefined): Settings {
     ...kept,
     id: 'app',
     rest: { ...defaults.rest, ...stored?.rest },
-    block: { ...defaults.block, ...stored?.block },
+    block: {
+      ...defaults.block,
+      ...stored?.block,
+      breaks: Array.isArray(stored?.block?.breaks) ? stored.block.breaks : [],
+    },
   };
 }
 

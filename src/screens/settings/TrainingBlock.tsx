@@ -2,7 +2,7 @@ import ScreenHeader from '../../components/ScreenHeader';
 import Stepper from '../../components/Stepper';
 import { updateSettings, useSettings } from '../../db/settings';
 import type { TrainingBlock as Block } from '../../db/types';
-import { blockStatus } from '../../lib/block';
+import { blockStatus, currentBlockStart } from '../../lib/block';
 import { formatDate, toDateInput } from '../../lib/time';
 
 export default function TrainingBlock() {
@@ -12,11 +12,14 @@ export default function TrainingBlock() {
   const status = blockStatus(block, Date.now());
   const save = (patch: Partial<Block>) => updateSettings({ block: { ...block, ...patch } });
   const today = toDateInput(Date.now());
+  const current = currentBlockStart(block, today);
 
   return (
     <>
       <ScreenHeader title="Training block" back="/settings" backLabel="Settings" />
-      <p className="muted intro">Shows “Week X” on Today. Weeks 1–2 are break-in weeks.</p>
+      <p className="muted intro">
+        Shows “Week X” on Today. Weeks 1–2 are break-in weeks. Plan breaks in the Calendar (tap the week on Today).
+      </p>
 
       {status && (
         <div className="card block-status">
@@ -42,6 +45,9 @@ export default function TrainingBlock() {
           onChange={(e) => save({ startDate: e.target.value || null })}
         />
         {block.startDate && <span className="row-meta">{formatDate(new Date(`${block.startDate}T12:00`).getTime())}</span>}
+        {current && current !== block.startDate && (
+          <span className="row-meta">New block since {formatDate(new Date(`${current}T12:00`).getTime())}, after a planned break.</span>
+        )}
       </label>
 
       <button type="button" className="btn btn-block" onClick={() => save({ startDate: today })}>

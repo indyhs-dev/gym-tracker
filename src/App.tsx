@@ -13,6 +13,7 @@ import TemplateEditor from './screens/settings/TemplateEditor';
 import Templates from './screens/settings/Templates';
 import TrainingBlock from './screens/settings/TrainingBlock';
 import Today from './screens/today/Today';
+import Calendar from './screens/calendar/Calendar';
 import WorkoutScreen from './screens/workout/WorkoutScreen';
 
 // Charts are the heaviest code; load them only when the Progress screen opens.
@@ -24,6 +25,7 @@ export default function App() {
       <main className="app">
         <Routes>
           <Route path="/" element={<Today />} />
+          <Route path="/calendar" element={<Calendar />} />
           <Route path="/history" element={<History />} />
           <Route path="/history/:id" element={<SessionDetail />} />
           <Route

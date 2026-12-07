@@ -82,11 +82,24 @@ export interface RestGuidance {
   core: string;
 }
 
+/** Planned time off (a break week, a holiday). A new block starts the day after it ends. */
+export interface PlannedBreak {
+  id: string;
+  /** First day off ("YYYY-MM-DD"). */
+  start: string;
+  /** Last day off ("YYYY-MM-DD"), inclusive. */
+  end: string;
+  /** "Break week", "Cruise". */
+  name: string;
+}
+
 export interface TrainingBlock {
   /** First day of the current training block ("YYYY-MM-DD"), or null if not tracking. */
   startDate: string | null;
   /** Remind to take a week off once the block is longer than this many weeks. */
   weekOffAfter: number;
+  /** Planned breaks, in any order. */
+  breaks: PlannedBreak[];
 }
 
 export interface Settings {

@@ -15,6 +15,6 @@ export function defaultSettings(): Settings {
     rest: { ...DEFAULT_REST },
     lastBackupAt: null,
     seededAt: null,
-    block: { startDate: null, weekOffAfter: DEFAULT_WEEK_OFF_AFTER },
+    block: { startDate: null, weekOffAfter: DEFAULT_WEEK_OFF_AFTER, breaks: [] },
   };
 }
