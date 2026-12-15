@@ -7,80 +7,8 @@ import { useEffect } from 'react';
  * feature-detected and fails silently. Web Audio follows the silent switch,
  * can't be louder than the media volume, and only plays while the app is on
  * screen. There's no vibration (iOS doesn't support it).
- *
- * "Beep in silent mode" (Settings, this phone only) switches the page's audio
- * session to "playback" just for the beep: that ignores the silent switch,
- * but iOS may pause other apps' music for it instead of mixing. It goes back
- * to "auto" straight after, so taps that unlock audio never pause music.
  */
 let ctx: AudioContext | null = null;
-
-const LOUD_KEY = 'gym-log.beep-in-silent';
-
-/** Safari's Audio Session API (iOS 16.4+), where there is one. */
-function audioSession(): { type: string } | undefined {
-  return (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
-}
-
-/** This browser can choose how its audio mixes with other apps (so "Beep in silent mode" can work). */
-export function canBeepInSilentMode(): boolean {
-  return audioSession() !== undefined;
-}
-
-export function beepInSilentMode(): boolean {
-  try {
-    return localStorage.getItem(LOUD_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-export function setBeepInSilentMode(on: boolean) {
-  try {
-    if (on) localStorage.setItem(LOUD_KEY, '1');
-    else localStorage.removeItem(LOUD_KEY);
-  } catch {
-    // No storage: stays off.
-  }
-}
-
-let restoreTimer: ReturnType<typeof setTimeout> | undefined;
-
-/** Before a beep: "playback" if asked for, so the silent switch doesn't mute it. */
-function enterBeepSession() {
-  const session = audioSession();
-  if (!session || !beepInSilentMode()) return;
-  clearTimeout(restoreTimer);
-  try {
-    session.type = 'playback';
-  } catch {
-    // Not allowed: the beep plays as before.
-  }
-}
-
-/**
- * After a beep: back to the default. "playback" pauses other apps' music, so
- * the audio is also suspended, leaving the page with nothing playing: that's
- * when iOS ends the page's audio session and can tell the music app it may
- * carry on. The next tap (or the next beep) resumes it.
- */
-function leaveBeepSessionAfter(ms: number) {
-  const session = audioSession();
-  if (!session || session.type === 'auto') return;
-  clearTimeout(restoreTimer);
-  restoreTimer = setTimeout(() => {
-    const c = ctx;
-    const restore = () => {
-      try {
-        session.type = 'auto';
-      } catch {
-        // Ignore.
-      }
-    };
-    if (c && c.state === 'running') void c.suspend().then(restore, restore);
-    else restore();
-  }, ms);
-}
 
 export function unlockSound() {
   try {
@@ -121,7 +49,6 @@ export function useSoundUnlock(enabled: boolean) {
 export function playReadySound() {
   try {
     if (!ctx) return;
-    enterBeepSession();
     if (ctx.state === 'running') {
       beep(ctx);
       return;
@@ -131,9 +58,8 @@ export function playReadySound() {
       .resume()
       .then(() => {
         if (c.state === 'running') beep(c);
-        else leaveBeepSessionAfter(0);
       })
-      .catch(() => leaveBeepSessionAfter(0));
+      .catch(() => {});
   } catch {
     // No sound, then.
   }
@@ -176,5 +102,4 @@ function beep(c: AudioContext) {
     }
     t += PAUSE;
   }
-  leaveBeepSessionAfter((t - c.currentTime) * 1000 + 300);
 }

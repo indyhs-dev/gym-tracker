@@ -9,7 +9,7 @@ import { plural } from '../../lib/format';
 import { blockStatus } from '../../lib/block';
 import { formatDate } from '../../lib/time';
 import { useRestAlerts, type AlertsState } from '../../lib/push';
-import { beepInSilentMode, canBeepInSilentMode, playReadySound, setBeepInSilentMode, unlockSound } from '../../lib/sound';
+import { playReadySound, unlockSound } from '../../lib/sound';
 
 export default function Settings() {
   const exerciseCount = useLiveQuery(() => db.exercises.count(), []);
@@ -111,7 +111,6 @@ const ALERT_HINTS: Record<AlertsState, string> = {
 function RestTimerSettings() {
   const alerts = useRestAlerts();
   const [testSent, setTestSent] = useState(false);
-  const [loud, setLoud] = useState(beepInSilentMode);
   const canToggle = alerts.state === 'on' || alerts.state === 'off';
 
   return (
@@ -129,23 +128,10 @@ function RestTimerSettings() {
           >
             <span className="row-text">
               <span className="row-title">Test rest sound</span>
-              <span className="row-meta">Plays the beep for when your rest is up</span>
+              <span className="row-meta">Plays the beep for when your rest is up. Silent mode mutes it; with silent mode off it plays over music.</span>
             </span>
           </button>
         </li>
-        {canBeepInSilentMode() && (
-          <li>
-            <Toggle
-              label="Beep in silent mode"
-              hint="Beeps with the silent switch on, while the app is open. iOS pauses your music for the beep; it may not start again by itself. With silent mode off, the beep plays over music without this."
-              checked={loud}
-              onChange={(on) => {
-                setBeepInSilentMode(on);
-                setLoud(on);
-              }}
-            />
-          </li>
-        )}
         {alerts.state !== 'unconfigured' && (
           <li>
             {canToggle ? (
