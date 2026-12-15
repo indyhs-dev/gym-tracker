@@ -108,6 +108,8 @@ export interface Settings {
   lastBackupAt: number | null;
   seededAt: number | null;
   block: TrainingBlock;
+  /** Quick-swap buttons for a slot's alternatives on each exercise in a workout. */
+  showAlternates: boolean;
 }
 
 /** Evolt 360's rating for a value. */

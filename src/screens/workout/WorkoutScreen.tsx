@@ -49,13 +49,14 @@ export default function WorkoutScreen() {
       </>
     );
   }
-  return <Workout key={session.id} session={session} exercises={exercises} rest={settings.rest} />;
+  return <Workout key={session.id} session={session} exercises={exercises} rest={settings.rest} showAlternates={settings.showAlternates} />;
 }
 
 interface WorkoutProps {
   session: Session;
   exercises: Map<string, Exercise>;
   rest: RestGuidance;
+  showAlternates: boolean;
 }
 
 /**
@@ -67,7 +68,7 @@ interface Picked {
   hadRowsLeft: boolean;
 }
 
-function Workout({ session, exercises, rest }: WorkoutProps) {
+function Workout({ session, exercises, rest, showAlternates }: WorkoutProps) {
   const navigate = useNavigate();
   const editing = session.status === 'finished';
   const active = !editing;
@@ -263,6 +264,7 @@ function Workout({ session, exercises, rest }: WorkoutProps) {
                 item={x.item}
                 exercises={exercises}
                 rest={rest}
+                showAlternates={showAlternates}
                 rows={x.rows}
                 done={x.done}
                 previous={x.last}

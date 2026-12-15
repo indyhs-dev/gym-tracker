@@ -16,5 +16,6 @@ export function defaultSettings(): Settings {
     lastBackupAt: null,
     seededAt: null,
     block: { startDate: null, weekOffAfter: DEFAULT_WEEK_OFF_AFTER, breaks: [] },
+    showAlternates: true,
   };
 }

@@ -24,6 +24,13 @@ describe('settings', () => {
     expect(s.seededAt).toBeNull();
   });
 
+  it('show alternatives by default, including settings saved before the option existed', async () => {
+    const { showAlternates: _added, ...old } = withDefaults(undefined);
+    expect(withDefaults(old).showAlternates).toBe(true);
+    await updateSettings({ showAlternates: false });
+    expect((await getSettings()).showAlternates).toBe(false);
+  });
+
   it('leave out the old sauna target from settings saved before it was removed', () => {
     const old = { ...withDefaults(undefined), sauna: { weeklyTarget: 3, samplesAddedAt: null } };
     expect(withDefaults(old)).not.toHaveProperty('sauna');

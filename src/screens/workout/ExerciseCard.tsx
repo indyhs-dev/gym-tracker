@@ -32,6 +32,8 @@ interface Props {
   item: SessionExercise;
   exercises: Map<string, Exercise>;
   rest: RestGuidance;
+  /** Quick-swap buttons for the slot's alternatives (Settings → Show alternatives). */
+  showAlternates: boolean;
   rows: SetRowData[];
   /** Per row: done (ticked during a session, reps entered when editing one). */
   done: boolean[];
@@ -58,6 +60,7 @@ export default function ExerciseCard({
   item,
   exercises,
   rest,
+  showAlternates,
   rows,
   done,
   previous,
@@ -182,6 +185,18 @@ export default function ExerciseCard({
           </button>
         </div>
         {goUp && <p className="progression-hint">{goUp}</p>}
+        {active && showAlternates && suggested.length > 0 && (
+          <div className="alt-swaps" role="group" aria-label={`Swap ${name} for`}>
+            <span className="alt-swaps-label" aria-hidden="true">
+              or
+            </span>
+            {suggested.map((alt) => (
+              <button key={alt.id} type="button" className="alt-chip" aria-label={`Swap to ${alt.name}`} onClick={() => swap(alt)}>
+                {alt.name}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
       {noteOpen && (
         <NoteField

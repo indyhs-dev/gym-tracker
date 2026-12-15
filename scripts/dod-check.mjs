@@ -397,7 +397,7 @@ try {
   await go('#/settings/block');
   await page.locator('input[type="date"]').fill(localDate(15));
   await go('#/');
-  const blockText = (await page.locator('.block-card').textContent()) ?? '';
+  const blockText = (await page.locator('.week-card').textContent()) ?? '';
   check('training block shows the week number', blockText.includes('Week 3'), blockText);
 
   // --- Navigation: no bottom bar; Settings is the gear in the corner, Gym has Today · History · Progress ---
@@ -470,7 +470,7 @@ try {
   await go('#/history');
   check('history back after restore', (await page.locator('.history-row').count()) === 5);
   await go('#/');
-  check('training block restored too', ((await page.locator('.block-card').textContent()) ?? '').includes('Week 3'));
+  check('training block restored too', ((await page.locator('.week-card').textContent()) ?? '').includes('Week 3'));
   await go('#/history');
 
   // --- Offline ---

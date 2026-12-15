@@ -1079,6 +1079,35 @@
   font-weight: 600;
 }
 
+/* A slot's alternatives as quick-swap buttons under the name. */
+.alt-swaps {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.alt-swaps-label {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.alt-chip {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .exercise-more {
   flex: none;
   display: inline-flex;
