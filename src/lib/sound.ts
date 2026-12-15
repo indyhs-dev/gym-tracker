@@ -58,17 +58,27 @@ function enterBeepSession() {
   }
 }
 
-/** After a beep: back to the default, so music can carry on. */
+/**
+ * After a beep: back to the default. "playback" pauses other apps' music, so
+ * the audio is also suspended, leaving the page with nothing playing: that's
+ * when iOS ends the page's audio session and can tell the music app it may
+ * carry on. The next tap (or the next beep) resumes it.
+ */
 function leaveBeepSessionAfter(ms: number) {
   const session = audioSession();
   if (!session || session.type === 'auto') return;
   clearTimeout(restoreTimer);
   restoreTimer = setTimeout(() => {
-    try {
-      session.type = 'auto';
-    } catch {
-      // Ignore.
-    }
+    const c = ctx;
+    const restore = () => {
+      try {
+        session.type = 'auto';
+      } catch {
+        // Ignore.
+      }
+    };
+    if (c && c.state === 'running') void c.suspend().then(restore, restore);
+    else restore();
   }, ms);
 }
 

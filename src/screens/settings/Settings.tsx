@@ -137,7 +137,7 @@ function RestTimerSettings() {
           <li>
             <Toggle
               label="Beep in silent mode"
-              hint="Beeps with the silent switch on, while the app is open. iOS may pause your music for it instead of playing over it."
+              hint="Beeps with the silent switch on, while the app is open. iOS pauses your music for the beep; it may not start again by itself. With silent mode off, the beep plays over music without this."
               checked={loud}
               onChange={(on) => {
                 setBeepInSilentMode(on);
