@@ -18,7 +18,6 @@ import { goUpWeight, progressionHint } from '../../lib/progression';
 import { restAfter } from '../../lib/rest';
 import { startRest, tickSet } from '../../lib/restTimer';
 import { rowValues, type SetRowData } from '../../lib/setRows';
-import { unlockSound } from '../../lib/sound';
 import SetRow, { repsInputId, weightInputId } from './SetRow';
 
 /** Remembers which pre-filled rows have been sent to the database, so fast typing never adds a set twice. */
@@ -142,7 +141,6 @@ export default function ExerciseCard({
     if (row.set?.reps == null) fill.reps = values.reps;
     if (Object.keys(fill).length > 0) write(index, fill);
     if (live && exercise) {
-      unlockSound();
       const { text, range } = restAfter(exercise.type, row.warmup, rest);
       startRest(sessionId, row.id, text, range);
     } else {

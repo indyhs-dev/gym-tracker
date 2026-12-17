@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
  * (push-server/), so it arrives with the phone locked or Spotify in front.
  * A home-screen app can't schedule a notification by itself, so the phone
  * tells the server "ping me in N ms" when a rest starts, and "never mind"
- * when it's skipped. Everything fails silently: no signal means no alert,
- * and the beep and the rest bar still work.
+ * when it's skipped. It's the app's only rest alert: the app plays no
+ * sound, so it never stops your music. Everything fails silently: no signal
+ * means no alert, and the rest bar still counts down.
  *
  * Only on this phone: the on/off choice and the push address live in
  * localStorage, not the database or backups.

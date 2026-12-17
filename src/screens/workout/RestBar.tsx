@@ -1,12 +1,7 @@
-import { useEffect, useRef } from 'react';
 import { CheckIcon } from '../../components/Icons';
 import { addRestTime, restClock, stopRest, type RestTimer } from '../../lib/restTimer';
-import { playReadySound, unlockSound } from '../../lib/sound';
 import { formatClock } from '../../lib/time';
 import { useNow } from '../../lib/useNow';
-
-/** The rest that last beeped. */
-let beepedFor: string | null = null;
 
 interface Props {
   timer: RestTimer;
@@ -19,22 +14,12 @@ interface Props {
  * the lower end of the rest guidance, with a thin accent line on top
  * running out. At zero it turns
  * green: "Ready", with how long you've rested counting up. One clock only.
+ * No sound: the "Rest's up" notification (rest alerts) is the only alert, so
+ * the app never touches audio and never stops your music.
  */
 export default function RestBar({ timer, next }: Props) {
   const now = useNow(250);
   const { ready, remaining, elapsed, left } = restClock(timer, now);
-
-  // Beep when the countdown reaches zero while you're watching (not when reopening the app later),
-  // once per rest even if the effect runs twice.
-  const wasReady = useRef(ready);
-  const restKey = `${timer.startedAt}:${timer.range.min}`;
-  useEffect(() => {
-    if (ready && !wasReady.current && beepedFor !== restKey) {
-      beepedFor = restKey;
-      playReadySound();
-    }
-    wasReady.current = ready;
-  }, [ready, restKey]);
 
   const label = `Rest${next ? ` · ${next}` : ''}`;
 
@@ -66,10 +51,7 @@ export default function RestBar({ timer, next }: Props) {
             <button
               type="button"
               className="rest-bar-button"
-              onClick={() => {
-                unlockSound();
-                addRestTime(30);
-              }}
+              onClick={() => addRestTime(30)}
             >
               +30 s
             </button>

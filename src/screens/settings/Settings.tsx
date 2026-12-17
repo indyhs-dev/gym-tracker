@@ -9,7 +9,6 @@ import { plural } from '../../lib/format';
 import { blockStatus } from '../../lib/block';
 import { formatDate } from '../../lib/time';
 import { useRestAlerts, type AlertsState } from '../../lib/push';
-import { playReadySound, unlockSound } from '../../lib/sound';
 
 export default function Settings() {
   const exerciseCount = useLiveQuery(() => db.exercises.count(), []);
@@ -107,54 +106,38 @@ const ALERT_HINTS: Record<AlertsState, string> = {
   on: 'A notification when your rest is up, even with the phone locked or music playing',
 };
 
-/** The rest sound, and rest alerts (push notifications). */
+/** Rest alerts (push notifications): the only "rest's up" alert; the app plays no sound. */
 function RestTimerSettings() {
   const alerts = useRestAlerts();
   const [testSent, setTestSent] = useState(false);
   const canToggle = alerts.state === 'on' || alerts.state === 'off';
+  if (alerts.state === 'unconfigured') return null;
 
   return (
     <section className="field settings-group">
       <span className="field-label">Rest timer</span>
       <ul className="list">
         <li>
-          <button
-            type="button"
-            className="list-row"
-            onClick={() => {
-              unlockSound();
-              playReadySound();
-            }}
-          >
-            <span className="row-text">
-              <span className="row-title">Test rest sound</span>
-              <span className="row-meta">Plays the beep for when your rest is up. Silent mode mutes it; with silent mode off it plays over music.</span>
-            </span>
-          </button>
+          {canToggle ? (
+            <Toggle
+              label="Rest alerts"
+              hint={ALERT_HINTS[alerts.state]}
+              checked={alerts.state === 'on'}
+              onChange={(on) => {
+                if (alerts.busy) return;
+                setTestSent(false);
+                void (on ? alerts.turnOn() : alerts.turnOff());
+              }}
+            />
+          ) : (
+            <div className="list-row">
+              <span className="row-text">
+                <span className="row-title">Rest alerts</span>
+                <span className="row-meta">{ALERT_HINTS[alerts.state]}</span>
+              </span>
+            </div>
+          )}
         </li>
-        {alerts.state !== 'unconfigured' && (
-          <li>
-            {canToggle ? (
-              <Toggle
-                label="Rest alerts"
-                hint={ALERT_HINTS[alerts.state]}
-                checked={alerts.state === 'on'}
-                onChange={(on) => {
-                  if (alerts.busy) return;
-                  setTestSent(false);
-                  void (on ? alerts.turnOn() : alerts.turnOff());
-                }}
-              />
-            ) : (
-              <div className="list-row">
-                <span className="row-text">
-                  <span className="row-title">Rest alerts</span>
-                  <span className="row-meta">{ALERT_HINTS[alerts.state]}</span>
-                </span>
-              </div>
-            )}
-          </li>
-        )}
         {alerts.state === 'on' && (
           <li>
             <button

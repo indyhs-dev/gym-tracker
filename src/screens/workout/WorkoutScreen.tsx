@@ -27,7 +27,6 @@ import { extraAfterDelete, isRowDone, setRows, workingRowCount, type SetRowData 
 import { formatClock, formatDate } from '../../lib/time';
 import { useNow } from '../../lib/useNow';
 import { useWakeLock } from '../../lib/wakeLock';
-import { useSoundUnlock } from '../../lib/sound';
 import ExerciseCard, { type GhostLog } from './ExerciseCard';
 import ExerciseRow from './ExerciseRow';
 import FinishScreen from './FinishScreen';
@@ -80,7 +79,6 @@ function Workout({ session, exercises, rest, showAlternates }: WorkoutProps) {
   const [extraRows, setExtraRows] = useState<Record<string, number>>({});
   const live = isLive(session);
   useWakeLock(live);
-  useSoundUnlock(live);
   const restTimer = useRestTimer(session.id);
   const doneIds = useDoneSets(session.id);
   const ghosts = useGhostLog();
